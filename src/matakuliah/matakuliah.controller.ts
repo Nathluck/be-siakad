@@ -6,7 +6,6 @@ import {
   Delete,
   Param,
   Body,
-  NotFoundException,
 } from '@nestjs/common';
 import { MatakuliahService } from './matakuliah.service';
 import { CreateMatakuliahDto } from './dto/create-matakuliah.dto';
@@ -23,13 +22,7 @@ export class MatakuliahController {
 
   @Get(':kode')
   findOne(@Param('kode') kode: string) {
-    const mk = this.service.findOne(kode);
-    if (!mk) {
-      throw new NotFoundException(
-        `Matakuliah dengan kode ${kode} tidak ditemukan`,
-      );
-    }
-    return mk;
+    return this.service.findOne(kode);
   }
 
   @Post()
@@ -39,23 +32,11 @@ export class MatakuliahController {
 
   @Put(':kode')
   update(@Param('kode') kode: string, @Body() dto: UpdateMatakuliahDto) {
-    const updated = this.service.update(kode, dto);
-    if (!updated) {
-      throw new NotFoundException(
-        `Matakuliah dengan kode ${kode} tidak ditemukan`,
-      );
-    }
-    return updated;
+    return this.service.update(kode, dto);
   }
 
   @Delete(':kode')
   remove(@Param('kode') kode: string) {
-    const deleted = this.service.remove(kode);
-    if (!deleted) {
-      throw new NotFoundException(
-        `Matakuliah dengan kode ${kode} tidak ditemukan`,
-      );
-    }
-    return deleted;
+    return this.service.remove(kode);
   }
 }

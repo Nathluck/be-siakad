@@ -1,0 +1,49 @@
+services:
+  db:
+    image: mysql:8.0
+    container_name: be_siakad_mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpass}
+      MYSQL_DATABASE: ${DB_DATABASE:-be_siakad}
+      MYSQL_USER: ${DB_USERNAME:-admin}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-admin123}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: be_siakad_phpmyadmin
+    ports:
+      - "8080:80"
+    environment:
+      PMA_HOST: db
+      PMA_USER: ${DB_USERNAME:-admin}
+      PMA_PASSWORD: ${DB_PASSWORD:-admin123}
+    depends_on:
+      - db
+
+  be-siakad:
+    build:
+      context: ../../
+      dockerfile: misc/docker/Dockerfile
+    container_name: be_siakad_backend_prod
+    restart: always
+    env_file:
+      - ../../.env
+    depends_on:
+      - db
+    ports:
+      - "${PORT:-3000}:${PORT:-3000}"
+    environment:
+      PORT: ${PORT:-3000}
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_USERNAME: ${DB_USERNAME:-admin}
+      DB_PASSWORD: ${DB_PASSWORD:-admin123}
+      DB_DATABASE: ${DB_DATABASE:-be_siakad}
+
+volumes:
+  mysql_data:
+

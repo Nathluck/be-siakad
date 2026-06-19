@@ -1,49 +1,54 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
 import { Matakuliah } from './entities/matakuliah.entity';
 import { CreateMatakuliahDto } from './dto/create-matakuliah.dto';
 import { UpdateMatakuliahDto } from './dto/update-matakuliah.dto';
 
 @Injectable()
 export class MatakuliahService {
-  private data: Matakuliah[] = [];
+  constructor(
+    @InjectRepository(Matakuliah)
+    private readonly repo: Repository<Matakuliah>,
+  ) {}
 
-  create(dto: CreateMatakuliahDto): Matakuliah {
-    const newMk = new Matakuliah(
-      dto.kode,
-      dto.nama,
-      dto.sks,
-      dto.semester,
-      dto.jurusan,
-    );
-    this.data.push(newMk);
-    return newMk;
+  findAll(): Promise<Matakuliah[]> {
+    return this.repo.find();
   }
 
-  findAll(): Matakuliah[] {
-    return this.data;
+  async findOne(kode: string): Promise<Matakuliah> {
+    const data = await this.repo.findOneBy({ kode });
+    if (!data) {
+      throw new NotFoundException(
+        `Matakuliah dengan kode ${kode} tidak ditemukan`,
+      );
+    }
+    return data;
   }
 
-  findOne(kode: string): Matakuliah | undefined {
-    return this.data.find((m) => m.kode === kode);
+  async create(dto: CreateMatakuliahDto): Promise<Matakuliah> {
+    const mk = this.repo.create(dto);
+    return this.repo.save(mk);
   }
 
-  update(kode: string, dto: UpdateMatakuliahDto): Matakuliah | null {
-    const index = this.data.findIndex((m) => m.kode === kode);
-    if (index === -1) return null;
-    const existing = this.data[index];
-    if (dto.kode !== undefined) existing.kode = dto.kode;
-    if (dto.nama !== undefined) existing.nama = dto.nama;
-    if (dto.sks !== undefined) existing.sks = dto.sks;
-    if (dto.semester !== undefined) existing.semester = dto.semester;
-    if (dto.jurusan !== undefined) existing.jurusan = dto.jurusan;
-    return existing;
+  async update(kode: string, dto: UpdateMatakuliahDto): Promise<Matakuliah> {
+    const existing = await this.repo.findOneBy({ kode });
+    if (!existing) {
+      throw new NotFoundException(
+        `Matakuliah dengan kode ${kode} tidak ditemukan`,
+      );
+    }
+    const updated = this.repo.merge(existing, dto);
+    return this.repo.save(updated);
   }
 
-  remove(kode: string): Matakuliah | null {
-    const index = this.data.findIndex((m) => m.kode === kode);
-    if (index === -1) return null;
-    const deleted = this.data[index];
-    this.data.splice(index, 1);
-    return deleted;
+  async remove(kode: string): Promise<void> {
+    const existing = await this.repo.findOneBy({ kode });
+    if (!existing) {
+      throw new NotFoundException(
+        `Matakuliah dengan kode ${kode} tidak ditemukan`,
+      );
+    }
+    await this.repo.delete({ kode });
   }
 }
